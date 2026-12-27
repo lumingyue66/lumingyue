@@ -1137,12 +1137,17 @@ html.motion-boot .mod-awareness { visibility: hidden; }
 <script>document.documentElement.style.setProperty("--canvas-fit", String(Math.min(1, document.documentElement.clientWidth / 1440)));</script>
 <style>
   .screen:has(.panel[data-panel="recent"].is-on) { width:100%; min-height: 0; }
-  .panel[data-panel="recent"] { padding-top: 90px; }
-  .recent-project { display: block; width: 100%; height: calc(100vh - 90px); height: calc(100dvh - 90px); border: 0; background: white; }
-  @media (max-width: 1439px) {
-    .panel[data-panel="recent"] { padding-top: 0; height: calc(100dvh - var(--mobile-nav-height,68px)); overflow:hidden; }
-    .panel .recent-project { width:1440px; height:calc((100dvh - var(--mobile-nav-height,68px)) / var(--canvas-fit)); transform:scale(var(--canvas-fit)); transform-origin:top left; }
-    .recent-project { height: calc(100vh - var(--mobile-nav-height,68px)); height: calc(100dvh - var(--mobile-nav-height,68px)); }
+  .panel[data-panel="recent"] {padding-top:90px;--available:calc(100dvh - 146px)}
+  .recent-switch button{position:relative;cursor:pointer;background:none;border:none;color:white;font:600 14px/1.5 Inter,"PingFang SC",sans-serif;width:160px;height:100%}
+  .recent-switch button:hover{color:#bbb}
+  .recent-switch button[aria-pressed=true]{color:#45e07a}
+  .recent-switch button[aria-pressed=true]::after{content:"";position:absolute;bottom:0;height:2px;width:72px;background:currentColor;left:50%;transform:translateX(-50%);border-radius:2px}
+  .recent-window{height:var(--available);overflow:hidden}
+  .recent-project{display:block;width:100%;height:100%;border:0}
+  .recent-project[hidden]{display:none}
+  @media(max-width:1439px){
+    .panel[data-panel="recent"]{padding-top:0;--available:calc(100dvh - var(--mobile-nav-height,68px) - 49px)}
+    #recent-agent{width:1440px;height:calc(var(--available) / var(--canvas-fit));transform:scale(var(--canvas-fit));transform-origin:top left}
   }
 </style>
 <style>.recent-time-icon{display:block;filter:brightness(0) invert(1)} .tab.is-active .recent-time-icon{filter:brightness(0)}</style>
@@ -18419,7 +18424,15 @@ html.motion-boot .mod-awareness { visibility: hidden; }
   </div>
   </div>
   <section class="panel" data-panel="recent" aria-label="最近在做">
-    <iframe class="recent-project" title="Lulu 设计协作平台项目展示" data-src="./lulu/index.html"></iframe>
+    <div class="sn-line"></div>
+    <div class="sn-bar recent-switch" role="group" aria-label="项目切换">
+      <button aria-pressed="true" aria-controls="recent-drama">AI剧平台</button>
+      <button aria-pressed="false" aria-controls="recent-agent">Design Agent</button>
+    </div>
+    <div class="recent-window">
+      <iframe class="recent-project" id="recent-drama" title="AI剧平台" data-src="./drama/index.html"></iframe>
+      <iframe class="recent-project" id="recent-agent" title="Design Agent" data-src="./lulu/index.html" hidden></iframe>
+    </div>
   </section>
   <div class="panel" data-panel="more">
     <section class="sect sect-judgment">
@@ -19339,6 +19352,17 @@ html.motion-boot .mod-awareness { visibility: hidden; }
     });
   }
 
+  const recentButtons = [...document.querySelectorAll('.recent-switch button')];
+  function showProject(selected) {
+    recentButtons.forEach(button => {
+      const frame = document.getElementById(button.getAttribute('aria-controls'));
+      const active = button === selected;
+      button.setAttribute('aria-pressed',String(active));
+      frame.hidden = !active;
+      if (active && !frame.hasAttribute('src')) frame.src = frame.dataset.src;
+    });
+  }
+  recentButtons.forEach(button => button.addEventListener('click',()=>showProject(button)));
   function activate(index) {
     tabs.forEach((t, i) => {
       const on = i === index;
@@ -19354,8 +19378,7 @@ html.motion-boot .mod-awareness { visibility: hidden; }
     });
     window.scrollTo(0, 0);
     if (PANELS[index] === 'recent') {
-      const frame = panels[index].querySelector('.recent-project');
-      if (!frame.hasAttribute('src')) frame.src = frame.dataset.src;
+      showProject(recentButtons.find(b=>b.getAttribute('aria-pressed')==='true'));
     }
     worksOn = PANELS[index] === 'works';
     if (typeof syncSub === 'function') syncSub(); // 切 Tab 后按当前滚动位置重算二级条显隐
